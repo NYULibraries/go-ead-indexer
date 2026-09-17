@@ -3,8 +3,6 @@ package component
 import (
 	"errors"
 	"fmt"
-	"maps"
-	"slices"
 
 	"github.com/lestrrat-go/libxml2/types"
 	"github.com/nyulibraries/go-ead-indexer/pkg/ead/eadutil"
@@ -65,8 +63,7 @@ type ComponentHierarchyParts struct {
 }
 
 type ComponentOnlineAccessParts struct {
-	OnlineAccess       ComponentPart `json:"online_access"`
-	OnlineAccessDirect ComponentPart `json:"online_access_direct"`
+	OnlineAccess ComponentPart `json:"online_access"`
 }
 
 type ComponentXPathParts struct {
@@ -161,30 +158,9 @@ func MakeComponents(collectionDocParts ComponentCollectionDocParts, node types.N
 			}
 		}
 
+		newComponent.setSolrAddMessage()
+
 		components = append(components, newComponent)
-	}
-
-	// NOTE: This step depends on the processing done in the `MakeComponent` loop
-	// above, which set the Parts.OnlineAccessDirectPart values lists, containing
-	// the lists/tallies of direct online access stuff for each node. The
-	// discovery portal's Digital Content facet uses rolled up counts, however,
-	// so for the Solr request we also need to calculate for all non-leaf nodes
-	// the indirect totals as well -- i.e. the rolled up counts from all child
-	// nodes direct online access stuff.
-	// Note that we don't actually use the counts in the Solr request, just the
-	// keys which become the facet item labels.  Since there's no extra cost in
-	// making those calculations in the process of determining simple
-	// presence/absence for indirect qualification, we retain them in the return
-	// value as it can help with analysis and debugging.
-	onlineAccessMap := makeOnlineAccessCountsMap(components)
-	for i := range components {
-		component := &components[i]
-		component.Parts.ComponentOnlineAccessParts.OnlineAccess.Values =
-			slices.Sorted(maps.Keys(onlineAccessMap[component.IDAttribute]))
-
-		// Everything is completed for this component.  We can construct the
-		// Solr add message now.
-		component.setSolrAddMessage()
 	}
 
 	return &components, nil
@@ -253,7 +229,7 @@ func (component *Component) setParts(node types.Node) error {
 		return err
 	}
 
-	err = component.setOnlineAccessDirectPart(nodeCopyWithChildCNodesRemoved)
+	err = component.setOnlineAccessPart(nodeCopyWithChildCNodesRemoved)
 	if err != nil {
 		return err
 	}
