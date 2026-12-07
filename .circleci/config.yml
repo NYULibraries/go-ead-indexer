@@ -50,6 +50,7 @@ workflows:
   version: 2
   build-test:
     jobs:
-      - build-test
+      - build-test:
+          context: web-quay-publish
 
 
