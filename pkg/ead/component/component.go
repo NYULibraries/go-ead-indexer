@@ -3,6 +3,7 @@ package component
 import (
 	"errors"
 	"fmt"
+
 	"github.com/lestrrat-go/libxml2/types"
 	"github.com/nyulibraries/go-ead-indexer/pkg/ead/eadutil"
 )
@@ -10,6 +11,7 @@ import (
 type Component struct {
 	ID             string         `json:"id"`
 	IDAttribute    string         `json:"IDAttribute"`
+	Node           types.Node     `json:"-"`
 	Parts          ComponentParts `json:"parts"`
 	SolrAddMessage SolrAddMessage `json:"solr_add_message"`
 }
@@ -19,6 +21,7 @@ type ComponentParts struct {
 	ComponentCollectionDocParts
 	ComponentComplexParts
 	ComponentHierarchyParts
+	ComponentOnlineAccessParts
 	ComponentXPathParts
 	Containers []Container `json:"containers"`
 
@@ -35,7 +38,6 @@ type ComponentCollectionDocParts struct {
 type ComponentComplexParts struct {
 	ChronListComplex ComponentPart `json:"chron_list_complex"`
 	CreatorComplex   ComponentPart `json:"creator_complex"`
-	DAO              ComponentPart `json:"dao"`
 	DateRange        ComponentPart `json:"date_range"`
 	Format           ComponentPart `json:"format"`
 	Heading          ComponentPart `json:"heading"`
@@ -58,6 +60,10 @@ type ComponentHierarchyParts struct {
 	ParentForDisplay      ComponentPart `json:"parent_for_display"`
 	ParentForSort         string        `json:"parent_for_sort"`
 	SeriesForSort         string        `json:"series_for_sort"`
+}
+
+type ComponentOnlineAccessParts struct {
+	OnlineAccess ComponentPart `json:"online_access"`
 }
 
 type ComponentXPathParts struct {
@@ -152,7 +158,6 @@ func MakeComponents(collectionDocParts ComponentCollectionDocParts, node types.N
 			}
 		}
 
-		// This depends on `newComponent.Parts.AncestorUnitTitleList`
 		newComponent.setSolrAddMessage()
 
 		components = append(components, newComponent)
@@ -164,6 +169,7 @@ func MakeComponents(collectionDocParts ComponentCollectionDocParts, node types.N
 func MakeComponent(collectionDocParts ComponentCollectionDocParts, sort int,
 	node types.Node) (Component, error) {
 	component := Component{
+		Node: node,
 		Parts: ComponentParts{
 			ComponentCollectionDocParts: collectionDocParts,
 			Sort:                        sort,
@@ -219,6 +225,11 @@ func (component *Component) setParts(node types.Node) error {
 	}
 
 	err = component.setContainersPart(nodeCopyWithChildCNodesRemoved)
+	if err != nil {
+		return err
+	}
+
+	err = component.setOnlineAccessPart(nodeCopyWithChildCNodesRemoved)
 	if err != nil {
 		return err
 	}
