@@ -3,6 +3,7 @@ package solr
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -49,11 +50,16 @@ func NewSolrClient(urlOrigin string) (SolrClient, error) {
 // This is used by the tests, which require access to private `solrClient`
 // data and methods.
 func newSolrClient(urlOrigin string) (solrClient, error) {
+	transport := &http.Transport{
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+	}
+
 	solrClient := solrClient{
 		backoffInitialInterval: DefaultBackoffInitialInterval,
 		backoffMultiplier:      DefaultBackoffMultiplier,
 		client: http.Client{
-			Timeout: DefaultTimeout,
+			Timeout:   DefaultTimeout,
+			Transport: transport,
 		},
 	}
 
@@ -148,15 +154,9 @@ func (sc *solrClient) setSolrURLOrigin(solrURLOriginArg string) error {
 		return err
 	}
 
-	// Are the servers going to eventually be HTTPS?
-	if parsedURL.Scheme != "http" {
-		if parsedURL.Scheme == "https" {
-			return errors.New(fmt.Sprintf(`setSolrURLOrigin("%s"): https is not currently supported`,
-				solrURLOriginArg))
-		} else {
-			return errors.New(fmt.Sprintf(`setSolrURLOrigin("%s"): invalid scheme`,
-				solrURLOriginArg))
-		}
+	if parsedURL.Scheme != "http" && parsedURL.Scheme != "https" {
+		return errors.New(fmt.Sprintf(`setSolrURLOrigin("%s"): invalid scheme`,
+			solrURLOriginArg))
 	}
 
 	if parsedURL.Host == "" {

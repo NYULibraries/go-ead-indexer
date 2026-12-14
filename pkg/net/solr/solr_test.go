@@ -2,14 +2,15 @@ package solr
 
 import (
 	"errors"
-	eadtestutils "github.com/nyulibraries/go-ead-indexer/pkg/ead/testutils"
-	"github.com/nyulibraries/go-ead-indexer/pkg/net/solr/testutils"
-	"github.com/nyulibraries/go-ead-indexer/pkg/util"
 	"net/http/httptest"
 	"strings"
 	"syscall"
 	"testing"
 	"time"
+
+	eadtestutils "github.com/nyulibraries/go-ead-indexer/pkg/ead/testutils"
+	"github.com/nyulibraries/go-ead-indexer/pkg/net/solr/testutils"
+	"github.com/nyulibraries/go-ead-indexer/pkg/util"
 )
 
 var fakeSolrServer *httptest.Server
@@ -519,10 +520,6 @@ func testSetSolrURLOrigin_errors(t *testing.T) {
 		{
 			origin:        "http://",
 			expectedError: `setSolrURLOrigin("http://"): host is empty`,
-		},
-		{
-			origin:        "https://",
-			expectedError: `setSolrURLOrigin("https://"): https is not currently supported`,
 		},
 		{
 			origin:        testutils.FakeSolrHostAndPort,
