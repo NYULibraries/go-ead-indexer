@@ -3,7 +3,6 @@ package solr
 import (
 	"bytes"
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -50,16 +49,11 @@ func NewSolrClient(urlOrigin string) (SolrClient, error) {
 // This is used by the tests, which require access to private `solrClient`
 // data and methods.
 func newSolrClient(urlOrigin string) (solrClient, error) {
-	transport := &http.Transport{
-		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
-	}
-
 	solrClient := solrClient{
 		backoffInitialInterval: DefaultBackoffInitialInterval,
 		backoffMultiplier:      DefaultBackoffMultiplier,
 		client: http.Client{
-			Timeout:   DefaultTimeout,
-			Transport: transport,
+			Timeout: DefaultTimeout,
 		},
 	}
 
