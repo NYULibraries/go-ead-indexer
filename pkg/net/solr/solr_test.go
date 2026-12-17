@@ -522,6 +522,10 @@ func testSetSolrURLOrigin_errors(t *testing.T) {
 			expectedError: `setSolrURLOrigin("http://"): host is empty`,
 		},
 		{
+			origin:        "https://",
+			expectedError: `setSolrURLOrigin("https://"): host is empty`,
+		},
+		{
 			origin:        testutils.FakeSolrHostAndPort,
 			expectedError: `setSolrURLOrigin("` + testutils.FakeSolrHostAndPort + `"): invalid scheme`,
 		},
@@ -566,6 +570,10 @@ func testSetSolrURLOrigin_normal(t *testing.T) {
 	}{
 		{
 			origin:        "http://" + testutils.FakeSolrHostAndPort,
+			expectedError: "",
+		},
+		{
+			origin:        "https://" + testutils.FakeSolrHostAndPort,
 			expectedError: "",
 		},
 	}
